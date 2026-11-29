@@ -15,8 +15,8 @@ import { useNavigate } from 'react-router-dom';
 import { type Post as PostType } from '@/services/api/types';
 import { apiFetchData } from '@/services/api';
 import { API_ENDPOINTS } from '@/services/api/config';
-import EditPostModal from '../EditPostModal';
 import PostComments from '../PostComments';
+import PostModal from '../PostModal';
 import { type Props } from './types';
 import styles from './index.module.scss';
 
@@ -93,14 +93,20 @@ const Post: FC<Props> = ({ post }) => {
         </div>
         <PostComments key={postData.id} id={postData.id} />
       </div>
-      <EditPostModal
+      <PostModal
         isOpen={isModalOpen}
-        onClose={() => setIsModalWindow(false)}
-        onSubmit={handleEditPost}
-        onDelete={handleDeletePost}
+        modalHeader="Edit post"
         title={postData.title}
         body={postData.body}
-      />
+        confirmText="Edit"
+        cancelText="Cancel"
+        onSubmit={handleEditPost}
+        onClose={() => setIsModalWindow(false)}
+      >
+        <Button color="error" onClick={handleDeletePost}>
+          Delete
+        </Button>
+      </PostModal>
       <Dialog open={isConfirmOpen} onClose={() => setIsConfirmOpen(false)}>
         <DialogTitle>Delete post?</DialogTitle>
         <DialogContent>
