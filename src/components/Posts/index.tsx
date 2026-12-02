@@ -2,11 +2,10 @@ import { useEffect, useState } from 'react';
 import type { FC } from 'react';
 import Button from '@mui/material/Button';
 import ErrorIcon from '@mui/icons-material/Error';
-
 import { apiFetchData } from '@/services/api';
 import { API_ENDPOINTS } from '@/services/api/config';
 import Spinner from '@/ui-kit/Spinner';
-import CreatePostModal from '@/components/Posts/CreatePostModal';
+import PostModal from './PostModal';
 import PreviewPost from './PreviewPost';
 import { type Post as PostType } from '@/services/api/types';
 import styles from './index.module.scss';
@@ -63,10 +62,13 @@ const Posts: FC = () => {
         Add new post
       </Button>
 
-      <CreatePostModal
+      <PostModal
         isOpen={isModalOpen}
-        onClose={() => setIsModalWindow(false)}
+        modalHeader="Create new post"
+        confirmText="Create"
+        cancelText="Cancel"
         onSubmit={handleCreatePost}
+        onClose={() => setIsModalWindow(false)}
       />
 
       {postsData.length === 0 ? (
