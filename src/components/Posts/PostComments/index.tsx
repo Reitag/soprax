@@ -1,33 +1,33 @@
-import { useEffect, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import type { FC } from 'react';
 import FavoriteIcon from '@mui/icons-material/Favorite';
-import { apiFetchData } from '@/services/api';
 import { API_ENDPOINTS } from '@/services/api/config';
 import { type Props, type Comment } from './types';
 import styles from './index.module.scss';
 
+const fetchComments = async (id: number): Promise<Comment[]> => {
+  const response = await fetch(`${API_ENDPOINTS.comments}${id}`);
+  if (!response.ok) throw new Error('Failed to load comments');
+
+  const data: { comments: Comment[] } = await response.json();
+  return data.comments;
+};
+
 const PostComments: FC<Props> = ({ id }) => {
-  const [comments, setComments] = useState<Comment[] | null>(null);
-  const [isFetchLoading, setFetchLoading] = useState(true);
+  const {
+    data: comments,
+    isPending,
+    isError,
+  } = useQuery({
+    queryKey: ['postsData', id],
+    queryFn: () => fetchComments(id),
+  });
 
-  useEffect(() => {
-    apiFetchData<{ comments: Comment[] }>(`${API_ENDPOINTS.comments}${id}`, { comments: [] })
-      .then((data) => {
-        setComments(data.comments);
-      })
-      .catch(() => {
-        setComments(null);
-      })
-      .finally(() => {
-        setFetchLoading(false);
-      });
-  }, []);
-
-  if (isFetchLoading) {
-    return <div className={styles.text}>Загрузка комментариев</div>;
+  if (isPending) {
+    return <div className={styles.text}>Loading comments</div>;
   }
 
-  if (comments === null) {
+  if (isError) {
     return <div className={styles.text}>Failed to load comments</div>;
   }
 
