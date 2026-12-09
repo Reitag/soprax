@@ -1,23 +1,23 @@
 import { useParams } from 'react-router-dom';
-import { useEffect, useState, type FC } from 'react';
+import { type FC } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import Post from '@/components/Posts/Post';
-import { apiFetchData } from '@/services/api';
-import { API_ENDPOINTS } from '@/services/api/config';
-import { type Post as PostType } from '@/services/api/types';
+import { fetchPostById } from '@/services/requests/posts';
+import Spinner from '@/ui-kit/Spinner';
 
 const SinglePostsPage: FC = () => {
   const { postId } = useParams();
-  const [postData, setPostData] = useState<PostType | null>(null);
 
-  useEffect(() => {
-    apiFetchData<PostType>(API_ENDPOINTS.posts + `/${postId}`, null)
-      .then((data) => {
-        setPostData(data);
-      })
-      .catch(() => {
-        setPostData(null);
-      });
-  }, [postId]);
+  const { data: postData, isLoading } = useQuery({
+    queryKey: ['post', String(postId)],
+    queryFn: () => {
+      if (postId) return fetchPostById(postId);
+    },
+  });
+
+  if (isLoading) {
+    return <Spinner />;
+  }
 
   if (!postData) {
     return <div>No data</div>;

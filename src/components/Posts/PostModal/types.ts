@@ -2,6 +2,7 @@ import { ReactNode } from 'react';
 
 export type Props = {
   isOpen: boolean;
+  isSubmitting: boolean;
   modalHeader: string;
   title?: string;
   body?: string;
