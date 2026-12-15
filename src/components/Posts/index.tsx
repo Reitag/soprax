@@ -12,7 +12,7 @@ import styles from './index.module.scss';
 
 const Posts: FC = () => {
   const queryClient = useQueryClient();
-  const [isModalOpen, setIsModalWindow] = useState(false);
+  const [isModalOpen, setIsModalOpen] = useState(false);
 
   const {
     data: postsData,
@@ -21,7 +21,6 @@ const Posts: FC = () => {
   } = useQuery({
     queryKey: ['postsData'],
     queryFn: fetchPosts,
-    staleTime: Infinity,
   });
 
   const { mutate: addPost, isPending: isCreatingPost } = useMutation({
@@ -31,7 +30,7 @@ const Posts: FC = () => {
         return oldPosts ? [newPost, ...oldPosts] : [newPost];
       });
 
-      setIsModalWindow(false);
+      setIsModalOpen(false);
     },
     onError: (error) => {
       console.error('Error', error.message);
@@ -59,7 +58,7 @@ const Posts: FC = () => {
 
   return (
     <div className={styles.container}>
-      <Button className={styles.button} variant="contained" onClick={() => setIsModalWindow(true)}>
+      <Button className={styles.button} variant="contained" onClick={() => setIsModalOpen(true)}>
         Add new post
       </Button>
 
@@ -70,7 +69,7 @@ const Posts: FC = () => {
         confirmText="Create"
         cancelText="Cancel"
         onSubmit={handleCreatePost}
-        onClose={() => setIsModalWindow(false)}
+        onClose={() => setIsModalOpen(false)}
       />
 
       {postsData?.length === 0 ? (

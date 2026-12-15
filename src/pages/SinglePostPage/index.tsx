@@ -9,10 +9,11 @@ const SinglePostsPage: FC = () => {
   const { postId } = useParams();
 
   const { data: postData, isLoading } = useQuery({
-    queryKey: ['post', String(postId)],
+    queryKey: ['post', postId],
     queryFn: () => {
       if (postId) return fetchPostById(postId);
     },
+    enabled: !!postId,
   });
 
   if (isLoading) {

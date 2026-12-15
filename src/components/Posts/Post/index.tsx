@@ -23,7 +23,7 @@ import styles from './index.module.scss';
 const Post: FC<Props> = ({ post }) => {
   const queryClient = useQueryClient();
 
-  const [isModalOpen, setIsModalWindow] = useState(false);
+  const [isModalOpen, setIsModalOpen] = useState(false);
   const [isConfirmOpen, setIsConfirmOpen] = useState(false);
   const navigate = useNavigate();
 
@@ -34,7 +34,7 @@ const Post: FC<Props> = ({ post }) => {
         oldPost ? { ...oldPost, ...editedPost } : editedPost
       );
 
-      setIsModalWindow(false);
+      setIsModalOpen(false);
     },
     onError: (error) => {
       console.error('Error', error.message);
@@ -50,7 +50,7 @@ const Post: FC<Props> = ({ post }) => {
       queryClient.removeQueries({ queryKey: ['post', String(post.id)] });
 
       setIsConfirmOpen(false);
-      setIsModalWindow(false);
+      setIsModalOpen(false);
       navigate('/posts');
     },
     onError: (error) => {
@@ -75,7 +75,7 @@ const Post: FC<Props> = ({ post }) => {
       <div className={styles.item}>
         <div className={styles.header}>
           <h2 className={styles.title}>{post.title}</h2>
-          <button className={styles.button} onClick={() => setIsModalWindow(true)}>
+          <button className={styles.button} onClick={() => setIsModalOpen(true)}>
             <EditIcon fontSize="small" />
             <span>Edit</span>
           </button>
@@ -108,7 +108,7 @@ const Post: FC<Props> = ({ post }) => {
         confirmText="Edit"
         cancelText="Cancel"
         onSubmit={handleEditPost}
-        onClose={() => setIsModalWindow(false)}
+        onClose={() => setIsModalOpen(false)}
       >
         <Button color="error" onClick={handleDeletePost}>
           Delete
