@@ -12,96 +12,103 @@ import {
 } from '@mui/material';
 import { useState, type FC } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { type Post as PostType } from '@/services/api/types';
-import { apiFetchData } from '@/services/api';
-import { API_ENDPOINTS } from '@/services/api/config';
+import { deletePostById, editPost } from '@/services/requests/posts';
 import PostComments from '../PostComments';
 import PostModal from '../PostModal';
 import { type Props } from './types';
 import styles from './index.module.scss';
 
 const Post: FC<Props> = ({ post }) => {
-  const [postData, setPostData] = useState<PostType>(post);
-  const [isModalOpen, setIsModalWindow] = useState(false);
+  const queryClient = useQueryClient();
+
+  const [isModalOpen, setIsModalOpen] = useState(false);
   const [isConfirmOpen, setIsConfirmOpen] = useState(false);
   const navigate = useNavigate();
 
-  const handleEditPost = async (formData: { title: string; body: string }): Promise<void> => {
-    const editedPost = await apiFetchData<PostType>(
-      `${API_ENDPOINTS.posts}/${post.id}`,
-      null,
-      'PUT',
-      {
-        title: formData.title,
-        body: formData.body,
-      }
-    );
+  const { mutate: updatePost, isPending: isEditingPost } = useMutation({
+    mutationFn: (data: { title: string; body: string }) => editPost(post.id, data),
+    onSuccess: (editedPost) => {
+      queryClient.setQueryData<PostType>(['post', String(post.id)], (oldPost) =>
+        oldPost ? { ...oldPost, ...editedPost } : editedPost
+      );
 
-    if (editedPost) {
-      setPostData((prev) => ({
-        ...prev,
-        title: editedPost.title,
-        body: editedPost.body,
-      }));
-      setIsModalWindow(false);
-    }
+      setIsModalOpen(false);
+    },
+    onError: (error) => {
+      console.error('Error', error.message);
+    },
+  });
+
+  const { mutate: deletePost } = useMutation({
+    mutationFn: () => deletePostById(post.id),
+    onSuccess: () => {
+      queryClient.setQueryData<PostType[]>(['postsData'], (oldPosts) =>
+        oldPosts ? oldPosts.filter((item) => item.id !== post.id) : oldPosts
+      );
+      queryClient.removeQueries({ queryKey: ['post', String(post.id)] });
+
+      setIsConfirmOpen(false);
+      setIsModalOpen(false);
+      navigate('/posts');
+    },
+    onError: (error) => {
+      console.error('Error', error.message);
+    },
+  });
+
+  const handleEditPost = (editedPost: { title: string; body: string }): void => {
+    updatePost(editedPost);
   };
 
   const handleDeletePost = (): void => {
     setIsConfirmOpen(true);
   };
 
-  const handleConfirmDeletePost = async (): Promise<void> => {
-    const result = await apiFetchData<{ isDeleted: boolean }>(
-      `${API_ENDPOINTS.posts}/${postData.id}`,
-      null,
-      'DELETE'
-    );
-    if (result?.isDeleted) {
-      setIsConfirmOpen(false);
-      setIsModalWindow(false);
-      navigate('/posts');
-    }
+  const handleConfirmDeletePost = (): void => {
+    deletePost();
   };
 
   return (
     <div className={styles.container}>
       <div className={styles.item}>
         <div className={styles.header}>
-          <h2 className={styles.title}>{postData.title}</h2>
-          <button className={styles.button} onClick={() => setIsModalWindow(true)}>
+          <h2 className={styles.title}>{post.title}</h2>
+          <button className={styles.button} onClick={() => setIsModalOpen(true)}>
             <EditIcon fontSize="small" />
             <span>Edit</span>
           </button>
         </div>
-        <p className={styles.content}>{postData.body}</p>
+        <p className={styles.content}>{post.body}</p>
         <div className={styles.footer}>
           <div className={styles.reaction}>
             <ThumbUpOutlinedIcon fontSize="small" />
-            <span>{postData.reactions?.likes}</span>
+            <span>{post.reactions?.likes}</span>
           </div>
 
           <div className={styles.reaction}>
             <ThumbDownOutlinedIcon fontSize="small" />
-            <span>{postData.reactions?.dislikes}</span>
+            <span>{post.reactions?.dislikes}</span>
           </div>
 
           <div className={styles.views}>
             <VisibilityOutlinedIcon fontSize="small" />
-            <span>{postData.views}</span>
+            <span>{post.views}</span>
           </div>
         </div>
-        <PostComments key={postData.id} id={postData.id} />
+        <PostComments key={post.id} id={post.id} />
       </div>
       <PostModal
         isOpen={isModalOpen}
+        isSubmitting={isEditingPost}
         modalHeader="Edit post"
-        title={postData.title}
-        body={postData.body}
+        title={post.title}
+        body={post.body}
         confirmText="Edit"
         cancelText="Cancel"
         onSubmit={handleEditPost}
-        onClose={() => setIsModalWindow(false)}
+        onClose={() => setIsModalOpen(false)}
       >
         <Button color="error" onClick={handleDeletePost}>
           Delete

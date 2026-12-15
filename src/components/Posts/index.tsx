@@ -1,9 +1,9 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import type { FC } from 'react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import Button from '@mui/material/Button';
 import ErrorIcon from '@mui/icons-material/Error';
-import { apiFetchData } from '@/services/api';
-import { API_ENDPOINTS } from '@/services/api/config';
+import { createPost, fetchPosts } from '@/services/requests/posts';
 import Spinner from '@/ui-kit/Spinner';
 import PostModal from './PostModal';
 import PreviewPost from './PreviewPost';
@@ -11,41 +11,41 @@ import { type Post as PostType } from '@/services/api/types';
 import styles from './index.module.scss';
 
 const Posts: FC = () => {
-  const [postsData, setPostData] = useState<PostType[] | null>(null);
-  const [isModalOpen, setIsModalWindow] = useState(false);
-  const [isFetchLoading, setFetchLoading] = useState(true);
+  const queryClient = useQueryClient();
+  const [isModalOpen, setIsModalOpen] = useState(false);
 
-  useEffect(() => {
-    apiFetchData<{ posts: PostType[] }>(API_ENDPOINTS.posts, { posts: [] })
-      .then((data) => {
-        setPostData(data.posts);
-      })
-      .catch(() => {
-        setPostData(null);
-      })
-      .finally(() => {
-        setFetchLoading(false);
+  const {
+    data: postsData,
+    isLoading: isLoadingFirstTime,
+    isError: isPostsFetchFailed,
+  } = useQuery({
+    queryKey: ['postsData'],
+    queryFn: fetchPosts,
+  });
+
+  const { mutate: addPost, isPending: isCreatingPost } = useMutation({
+    mutationFn: createPost,
+    onSuccess: (newPost) => {
+      queryClient.setQueryData<PostType[]>(['postsData'], (oldPosts) => {
+        return oldPosts ? [newPost, ...oldPosts] : [newPost];
       });
-  }, []);
 
-  const handleCreatePost = async (formData: { title: string; body: string }) => {
-    const newPost = await apiFetchData<PostType>(`${API_ENDPOINTS.posts}/add`, null, 'POST', {
-      title: formData.title,
-      body: formData.body,
-      userId: 5,
-    });
+      setIsModalOpen(false);
+    },
+    onError: (error) => {
+      console.error('Error', error.message);
+    },
+  });
 
-    if (newPost) {
-      setPostData((prev) => (prev ? [newPost, ...prev] : [newPost]));
-      setIsModalWindow(false);
-    }
+  const handleCreatePost = (newPost: { title: string; body: string }) => {
+    addPost(newPost);
   };
 
-  if (isFetchLoading) {
+  if (isLoadingFirstTime) {
     return <Spinner />;
   }
 
-  if (postsData === null) {
+  if (isPostsFetchFailed) {
     return (
       <div className={styles.error}>
         <span>Failed to load posts</span>
@@ -58,23 +58,24 @@ const Posts: FC = () => {
 
   return (
     <div className={styles.container}>
-      <Button className={styles.button} variant="contained" onClick={() => setIsModalWindow(true)}>
+      <Button className={styles.button} variant="contained" onClick={() => setIsModalOpen(true)}>
         Add new post
       </Button>
 
       <PostModal
         isOpen={isModalOpen}
+        isSubmitting={isCreatingPost}
         modalHeader="Create new post"
         confirmText="Create"
         cancelText="Cancel"
         onSubmit={handleCreatePost}
-        onClose={() => setIsModalWindow(false)}
+        onClose={() => setIsModalOpen(false)}
       />
 
-      {postsData.length === 0 ? (
+      {postsData?.length === 0 ? (
         <span>No data</span>
       ) : (
-        postsData.map((post) => <PreviewPost key={post.id} post={post} />)
+        postsData?.map((post) => <PreviewPost key={post.id} post={post} />)
       )}
     </div>
   );
